@@ -10,9 +10,13 @@ entries) and a root hash over all of them. Every receipt the log issues names a 
 
 - `checkpoint`: the latest published checkpoint. The log's server commits a new one, at most every
   15 minutes, whenever the log has grown. Each commit's message is `checkpoint <tree size>`.
-- `log1.key.pub`: the log's public key. Use it to check receipts and checkpoints. It never changes:
-  if a different key ever appeared here, the history before it would no longer vouch for anything
-  after it.
+- `log1.keys`: the log's key set. It holds the Ed25519 key (the same one as `log1.key.pub`), an
+  ML-DSA-44 key, and the line `hybrid-from 1077`. From tree size 1077 on, every checkpoint carries
+  both signatures; ML-DSA-44 is built to resist future quantum computers. Use this file to check
+  receipts and checkpoints.
+- `log1.key.pub`: the log's Ed25519 key alone. It checks only the classical signature. Neither key
+  ever changes: if a different key ever appeared here, the history before it would no longer vouch
+  for anything after it.
 
 ## Why it exists
 
@@ -35,9 +39,13 @@ needed):
 
 ```
 doyce verify --receipt receipt.cbor --event event.json --salt salt.bin \
-  --agent-key agent.key.pub --log-key log1.key.pub
+  --agent-key agent.key.pub --log-key log1.keys
 ```
 
+It says which signatures it checked. Add `--require-pq` to fail unless both the agent's and the
+log's signatures were checked with ML-DSA-44 as well as Ed25519. Given `log1.key.pub` instead of
+`log1.keys`, it checks the Ed25519 signatures only, and says so.
+
 To check the log has not rewritten its history since, compare the receipt's checkpoint with a later
-one here: a later checkpoint must have a tree size at least as large, and the log must be able to
-prove it consistent with the earlier one.
+one here using `doyce verify-consistency`: a later checkpoint must have a tree size at least as
+large, and the log's tiles must prove it consistent with the earlier one.
